@@ -1,9 +1,9 @@
 <?php
 // config.php
 $host = 'localhost';
-$db   = 'bavaria';
-$user = 'root';
-$pass = '';
+$db   = 'kugu2744_bav';
+$user = 'kugu2744_bav';
+$pass = 'lCE=hH?zueLq2Mx}';
 
 $conn = new mysqli($host, $user, $pass, $db);
 
