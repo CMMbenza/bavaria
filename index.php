@@ -1,11 +1,14 @@
 <?php
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+// ... reste de votre code
 session_start();
-require 'config.php';
+require 'config/config.php';
 
 $message = "";
-$showModal = false; // Variable pour contrôler l'affichage du modal
+$showModal = false;
 
-// 1. Vérification du code vendeur
 if (isset($_POST['valider_code'])) {
     $code = $_POST['code_saisi'];
     $stmt = $conn->prepare("SELECT nom_vendeur FROM vendeurs WHERE code_vendeur = ?");
@@ -20,101 +23,169 @@ if (isset($_POST['valider_code'])) {
     }
 }
 
-// 2. Traitement de la fiche de collecte
 if (isset($_POST['envoyer_fiche'])) {
     $stmt = $conn->prepare("INSERT INTO participants (nom, post_nom, prenom, tranche_age, adresse, telephone, saveur_choisie, observation, code_vendeur) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
     $stmt->bind_param("sssssssss", $_POST['nom'], $_POST['post_nom'], $_POST['prenom'], $_POST['tranche_age'], $_POST['adresse'], $_POST['telephone'], $_POST['saveur_choisie'], $_POST['observation'], $_SESSION['vendeur_code']);
     
     if ($stmt->execute()) {
-        $showModal = true; // Déclenche le modal
+        $showModal = true;
     } else {
         $message = "Erreur lors de l'enregistrement.";
     }
 }
+
+if (isset($_GET['logout'])) { session_destroy(); header("Location: index.php"); exit(); }
 ?>
 
 <!DOCTYPE html>
 <html lang="fr">
 
 <head>
-    <title>H-Event - Collecte</title>
+    <meta charset="UTF-8">
+    <title>BAVARIA - Collecte</title>
     <style>
-    /* Style simple pour le modal */
+    :root {
+        --primary: #2c3e50;
+        --accent: #3498db;
+        --bg: #f4f7f6;
+    }
+
+    body {
+        font-family: 'Inter', sans-serif;
+        background: var(--bg);
+        display: flex;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    /* Simulation col-md-6 */
+    .card {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        max-width: 600px;
+    }
+
+    input,
+    select,
+    textarea {
+        width: 100%;
+        padding: 12px;
+        margin: 10px 0;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        /* box-sizing: border-box; */
+    }
+
+    button {
+        width: 100%;
+        padding: 12px;
+        background: var(--accent);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    .show-pass {
+        cursor: pointer;
+        font-size: 0.8rem;
+        color: var(--accent);
+    }
+
     .modal {
-        display: <?php echo $showModal ? 'block': 'none';
+        display: <?php echo $showModal ? 'flex': 'none';
         ?>;
         position: fixed;
-        z-index: 1;
-        left: 0;
         top: 0;
+        left: 0;
         width: 100%;
         height: 100%;
-        background-color: rgba(0, 0, 0, 0.5);
+        background: rgba(0, 0, 0, 0.5);
+        justify-content: center;
+        align-items: center;
     }
 
     .modal-content {
-        background-color: #fff;
-        margin: 15% auto;
-        padding: 20px;
-        border: 1px solid #888;
-        width: 80%;
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
         text-align: center;
-        border-radius: 10px;
     }
     </style>
 </head>
 
 <body>
 
-    <div class="modal" id="successModal">
+    <?php if ($showModal): ?>
+    <div class="modal">
         <div class="modal-content">
-            <h2 style="color: green;">Fiche enregistrée avec succès !</h2>
-            <button onclick="document.getElementById('successModal').style.display='none'">OK</button>
+            <h2 style="color: #27ae60;">Enregistré avec succès !</h2>
+            <button onclick="window.location.href='index.php'">OK</button>
         </div>
     </div>
-
-    <?php if (!isset($_SESSION['vendeur_code'])): ?>
-    <h2>Connexion Vendeur</h2>
-    <p style="color:red;"><?php echo $message; ?></p>
-    <form method="POST">
-        <input type="text" name="code_saisi" placeholder="Votre code vendeur (5 car.)" required maxlength="5">
-        <button type="submit" name="valider_code">Accéder au formulaire</button>
-    </form>
-
-    <?php else: ?>
-    <h2>8U/FICHE COLLECTE</h2>
-    <p>Vendeur connecté : <?php echo $_SESSION['vendeur_code']; ?> | <a href="?logout=true">Déconnexion</a></p>
-
-    <form method="POST">
-        <input type="text" name="nom" placeholder="Nom" required><br>
-        <input type="text" name="post_nom" placeholder="Post-nom"><br>
-        <input type="text" name="prenom" placeholder="Prénom"><br>
-        <select name="tranche_age">
-            <option value="0-12 ans">0-12 ans</option>
-            <option value="13-18 ans">13-18 ans</option>
-            <option value="19-35 ans">19-35 ans</option>
-            <option value="36-50 ans">36-50 ans</option>
-            <option value="50 ans et plus">50 ans et plus</option>
-        </select><br>
-        <input type="text" name="adresse" placeholder="Adresse email"><br>
-        <input type="text" name="telephone" placeholder="Téléphone"><br>
-
-        <label>Saveur préférée :</label><br>
-        <select name="saveur_choisie">
-            <option>Pomme grande</option>
-            <option>Ginger line</option>
-            <option>Lemon</option>
-            <option>Fraise</option>
-            <option>Pêche</option>
-            <option>Pomme</option>
-        </select><br>
-
-        <textarea name="observation" placeholder="Observation"></textarea><br>
-        <button type="submit" name="envoyer_fiche">Enregistrer la fiche</button>
-    </form>
     <?php endif; ?>
 
-    <?php if (isset($_GET['logout'])) { session_destroy(); header("Location: index.php"); } ?>
+    <div class="card">
+        <?php if (!isset($_SESSION['vendeur_code'])): ?>
+        <h2>Connexion Vendeur</h2>
+        <p style="color:red;"><?php echo $message; ?></p>
+        <form method="POST" autocomplete="off">
+            <input type="password" name="code_saisi" id="passInput" placeholder="Code vendeur (5 car.)" required
+                maxlength="5">
+            <!-- <label><input type="checkbox" onclick="togglePass()"> Afficher le code</label> -->
+            <button type="submit" name="valider_code">Accéder au formulaire</button>
+        </form>
+        <?php else: ?>
+        <h2>Collecte - BAVARIA</h2>
+        <p><small>Vendeur : <?php echo $_SESSION['vendeur_code']; ?> | <a href="?logout=true">Déconnexion</a></small>
+        </p>
+        <form method="POST">
+            <input type="text" name="nom" placeholder="Nom" required>
+            <input type="text" name="post_nom" placeholder="Post-nom">
+            <input type="text" name="prenom" placeholder="Prénom">
+
+            <select name="tranche_age" required>
+                <option value="" disabled selected>Sélectionnez la tranche d'âge</option>
+                <option value="0-12 ans">0-12 ans</option>
+                <option value="13-18 ans">13-18 ans</option>
+                <option value="19-35 ans">19-35 ans</option>
+                <option value="36-50 ans">36-50 ans</option>
+                <option value="50 ans et plus">50 ans et plus</option>
+            </select>
+
+            <input type="email" name="adresse" placeholder="Adresse email">
+            <input type="text" name="telephone" placeholder="Téléphone">
+
+            <select name="saveur_choisie" required>
+                <option value="" disabled selected>Sélectionnez la saveur</option>
+                <option>Pomme grande</option>
+                <option>Ginger line</option>
+                <option>Lemon</option>
+                <option>Fraise</option>
+                <option>Pêche</option>
+                <option>Pomme</option>
+            </select>
+
+            <textarea name="observation" placeholder="Observation"></textarea>
+            <button type="submit" name="envoyer_fiche">Enregistrer la fiche</button>
+        </form>
+        <?php endif; ?>
+    </div>
+
+    <script>
+    function togglePass() {
+        var x = document.getElementById("passInput");
+        if (x.type === "password") {
+            x.type = "text";
+        } else {
+            x.type = "password";
+        }
+    }
+    </script>
 </body>
 
 </html>
